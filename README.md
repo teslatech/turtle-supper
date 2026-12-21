@@ -8,10 +8,15 @@ installs like an app on Android tablets and Windows PCs and works offline.
 - Any flower matches any flower; any season matches any season.
 - Every deal is generated to be solvable. If you paint yourself into a corner, Shuffle re-deals the remaining
   tiles into a new solvable arrangement.
-- Keys: H hint, U or Ctrl+Z undo, S shuffle, N new game.
+- Keys: H hint, U or Ctrl+Z undo, S shuffle, N new game, M music.
 
-Layouts: Turtle (classic, 144), Twin Peaks (144), Pyramid (144), Teahouse (quick, 72).
-Tables: Jade, Lacquer, Midnight. Progress, settings and best times are saved on the device.
+Layouts: Turtle (classic, 144), Twin Peaks (144), Pyramid (144), Teahouse (quick, 72), Fortress (144),
+Butterfly (128), Crossroads (144).
+
+- **Daily puzzle**: a fresh deal each day (seeded from the date, layout rotates), with a streak counter.
+- **Large print tiles**: big numerals and letters on the suit and wind tiles, for easier reading.
+- **Background music**: soft, endless pentatonic music generated live in the browser (off by default).
+- Tables: Jade, Lacquer, Midnight. Progress, settings, best times and daily results are saved on the device.
 
 ## Files
 | File | Purpose |

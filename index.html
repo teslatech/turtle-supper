@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Jade Mahjong</title>
-<meta name="claude:search" content="A mahjong solitaire game: clear the board by matching pairs of identical free tiles from stacked layouts like the classic turtle. Ivory tiles with green backs sit on a jade felt table, with sparkle effects, combos, hints, undo, shuffle and fireworks when you win. Also known as Shanghai solitaire or tile matching.">
+<meta name="claude:search" content="A mahjong solitaire game: clear the board by matching pairs of identical free tiles from stacked layouts like the classic turtle. Ivory tiles with green backs sit on a jade felt table, with sparkle effects, combos, hints, undo, shuffle, a daily puzzle, optional large-print tiles, gentle generated background music and fireworks when you win. Also known as Shanghai solitaire or tile matching.">
 <meta name="theme-color" content="#0b3b33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -66,6 +66,7 @@ h1{font:400 clamp(24px,3vw,32px)/1.05 Marcellus,Georgia,serif;margin:0;color:var
 @keyframes pulse{from{opacity:.3}to{opacity:1}}
 #board.dim .tile.blocked::before{content:'';position:absolute;inset:0;border-radius:inherit;background:rgba(45,30,5,.3);z-index:2;pointer-events:none}
 @media (hover:hover){.tile:not(.blocked):not(.sel):hover{background:linear-gradient(150deg,#fffffb,#fdf6e3 50%,#f3e7c9)}}
+.bn{font-family:Inter,system-ui,sans-serif;font-weight:800;text-anchor:middle}
 .cjk{font-family:'Noto Serif TC','Noto Serif CJK TC','PMingLiU','MingLiU','Songti TC','SimSun','Noto Sans CJK TC','Microsoft JhengHei',serif;font-weight:900;text-anchor:middle}
 .idx{font:700 9px Inter,sans-serif;fill:#6b5a3c;opacity:.85}
 #board.noidx .idx{display:none}
@@ -81,6 +82,11 @@ h1{font:400 clamp(24px,3vw,32px)/1.05 Marcellus,Georgia,serif;margin:0;color:var
 .card h2{font:400 clamp(28px,4vw,40px)/1.05 Marcellus,Georgia,serif;margin:0 0 12px;color:#14352b}
 .card p{margin:0 0 14px;max-width:62ch}
 .card .muted{color:#6d5c3f;font-size:15px}
+.daily{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 16px;width:100%;text-align:left;padding:16px 20px;border-radius:16px;border:0;background:radial-gradient(circle at 85% 20%,rgba(255,255,255,.16),transparent 55%),linear-gradient(135deg,var(--btn),#06261d);color:#fff8e6;margin:4px 0 4px;box-shadow:0 4px 0 rgba(0,0,0,.2);transition:transform .12s}
+.daily:hover{transform:translateY(-2px)}
+.daily b{font:400 26px/1.1 Marcellus,Georgia,serif}
+.daily span{font-size:14px;opacity:.85}
+.daily .st{grid-row:span 2;grid-column:2;font-weight:600;font-size:15px;opacity:1;background:rgba(255,255,255,.15);padding:10px 14px;border-radius:12px;white-space:nowrap}
 .lays{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin:8px 0 18px}
 .lay{display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:left;padding:12px;border-radius:16px;border:2px solid #e2d4b2;background:#fffaf0;color:#2b2112;transition:transform .12s,border-color .12s}
 .lay:hover{transform:translateY(-2px);border-color:#c9a85a}
@@ -145,7 +151,13 @@ const store = {
   get(k, d) { try { const v = localStorage.getItem('jm.' + k); return v ? JSON.parse(v) : d } catch { return d } },
   set(k, v) { try { localStorage.setItem('jm.' + k, JSON.stringify(v)) } catch {} }
 };
-const rand = n => Math.floor(Math.random() * n);
+let rng = Math.random;
+const rand = n => Math.floor(rng() * n);
+const seeded = s => () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296 };
+const pad2 = n => String(n).padStart(2, '0');
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}` };
+const dayNum = k => { const [y, m, d] = k.split('-').map(Number); return Math.round(Date.UTC(y, m - 1, d) / 864e5) };
+const keyOf = n => { const d = new Date(n * 864e5); return `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())}` };
 const shuf = a => { for (let i = a.length - 1; i > 0; i--) { const j = rand(i + 1);[a[i], a[j]] = [a[j], a[i]] } return a };
 const fmt = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}` };
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -199,16 +211,19 @@ const SEASONS = [
 ];
 const NUM = '一二三四五六七八九';
 const FACES = [];
-const add = (key, name, body) => FACES.push({ key, name, svg: `<svg viewBox="0 0 60 80" aria-hidden="true">${body}</svg>` });
-for (let n = 1; n <= 9; n++) add('d' + n, n + ' of circles', (n === 1 ? bigDot() : DOTS[n].map(d => dot(...d)).join('')) + idx(n));
-for (let n = 1; n <= 9; n++) add('b' + n, n + ' of bamboo', (n === 1 ? bird : BAM[n].map(b => stick(...b)).join('')) + idx(n));
-for (let n = 1; n <= 9; n++) add('c' + n, n + ' of characters', `<text class="cjk" x="30" y="36" font-size="30" fill="${C.ink}">${NUM[n - 1]}</text><text class="cjk" x="30" y="72" font-size="31" fill="${C.red}">萬</text>` + idx(n));
-[['東', 'E', 'East'], ['南', 'S', 'South'], ['西', 'W', 'West'], ['北', 'N', 'North']].forEach(([c, l, w]) => add('w' + l, w + ' wind', `<text class="cjk" x="30" y="56" font-size="42" fill="${C.ink}">${c}</text>` + idx(l)));
+const wrap = b => `<svg viewBox="0 0 60 80" aria-hidden="true">${b}</svg>`;
+const add = (key, name, body, big) => FACES.push({ key, name, svg: wrap(body), big: wrap(big || body) });
+const bn = (t, c, y = 45, fs = 46) => `<text class="bn" x="30" y="${y}" font-size="${fs}" fill="${c}">${t}</text>`;
+for (let n = 1; n <= 9; n++) add('d' + n, n + ' of circles', (n === 1 ? bigDot() : DOTS[n].map(d => dot(...d)).join('')) + idx(n), bn(n, C.blu) + dot(30, 63, 10, 'b'));
+for (let n = 1; n <= 9; n++) add('b' + n, n + ' of bamboo', (n === 1 ? bird : BAM[n].map(b => stick(...b)).join('')) + idx(n), bn(n, C.grn) + stick(23, 63, 20, 'g') + stick(37, 63, 20, 'g'));
+for (let n = 1; n <= 9; n++) add('c' + n, n + ' of characters', `<text class="cjk" x="30" y="36" font-size="30" fill="${C.ink}">${NUM[n - 1]}</text><text class="cjk" x="30" y="72" font-size="31" fill="${C.red}">萬</text>` + idx(n), bn(n, C.ink) + `<text class="cjk" x="30" y="74" font-size="24" fill="${C.red}">萬</text>`);
+[['東', 'E', 'East'], ['南', 'S', 'South'], ['西', 'W', 'West'], ['北', 'N', 'North']].forEach(([c, l, w]) => add('w' + l, w + ' wind', `<text class="cjk" x="30" y="56" font-size="42" fill="${C.ink}">${c}</text>` + idx(l), bn(l, C.ink) + `<text class="cjk" x="30" y="74" font-size="22" fill="${C.ink}">${c}</text>`));
 add('dr', 'Red dragon', `<text class="cjk" x="30" y="57" font-size="46" fill="${C.red}">中</text>`);
 add('dg', 'Green dragon', `<text class="cjk" x="30" y="57" font-size="44" fill="${C.grn}">發</text>`);
 add('dw', 'White dragon', `<rect x="8" y="9" width="44" height="62" rx="6" fill="none" stroke="${C.blu}" stroke-width="4"/><rect x="15" y="16" width="30" height="48" rx="3" fill="none" stroke="${C.blu}" stroke-width="1.6"/><path d="M8 20 h7 M8 60 h7 M45 20 h7 M45 60 h7" stroke="${C.blu}" stroke-width="1.6"/>`);
 FLOWERS.forEach(([c, art], i) => add('F', 'Flower', art + lbl(c) + idx(i + 1)));
 SEASONS.forEach(([c, art], i) => add('S', 'Season', art + lbl(c, C.ink) + idx(i + 1)));
+const faceOf = f => set.big ? FACES[f].big : FACES[f].svg;
 const same = (a, b) => FACES[a].key === FACES[b].key;
 
 /* ---------------- layouts (half-tile grid units) ---------------- */
@@ -217,7 +232,10 @@ const LAYOUTS = [
   { id: 'turtle', name: 'Turtle', note: 'The classic', build() { const o = []; rect(o, 0, 1, 0, 12, 1); rect(o, 0, 3, 1, 8, 1); rect(o, 0, 2, 2, 10, 1); rect(o, 0, 1, 3, 12, 2); rect(o, 0, 2, 5, 10, 1); rect(o, 0, 3, 6, 8, 1); rect(o, 0, 1, 7, 12, 1); o.push({ x: 0, y: 7, z: 0 }, { x: 26, y: 7, z: 0 }, { x: 28, y: 7, z: 0 }); rect(o, 1, 4, 1, 6, 6); rect(o, 2, 5, 2, 4, 4); rect(o, 3, 6, 3, 2, 2); o.push({ x: 13, y: 7, z: 4 }); return o } },
   { id: 'peaks', name: 'Twin Peaks', note: 'Two towers', build() { const o = []; for (const c0 of [0, 7]) for (let k = 0; k < 5; k++) rect(o, k, c0 + k / 2, k / 2, 5 - k, 6 - k); rect(o, 0, 5, 2, 2, 2); return o } },
   { id: 'pyramid', name: 'Pyramid', note: 'Wide and steady', build() { const o = []; rect(o, 0, 0, 0, 10, 8); rect(o, 1, 1, 1, 8, 6); rect(o, 2, 3, 2, 4, 4); return o } },
-  { id: 'teahouse', name: 'Teahouse', note: 'A quick game', build() { const o = []; rect(o, 0, 0, 0, 8, 6); rect(o, 1, 1.5, 1, 5, 4); rect(o, 2, 3, 2, 2, 2); return o } }
+  { id: 'teahouse', name: 'Teahouse', note: 'A quick game', build() { const o = []; rect(o, 0, 0, 0, 8, 6); rect(o, 1, 1.5, 1, 5, 4); rect(o, 2, 3, 2, 2, 2); return o } },
+  { id: 'fortress', name: 'Fortress', note: 'Four towers', build() { const o = []; rect(o, 0, 0, 0, 12, 8); for (const [c, r] of [[0, 0], [9, 0], [0, 5], [9, 5]]) { rect(o, 1, c, r, 3, 3); rect(o, 2, c + 1, r + 1, 1, 1) } rect(o, 1, 5, 3, 2, 2); rect(o, 2, 5, 3, 2, 2); return o } },
+  { id: 'butterfly', name: 'Butterfly', note: 'Spread wings', build() { const w = [], o = []; [5, 5, 4, 3, 3, 4, 5, 5].forEach((n, r) => rect(w, 0, 5 - n, r, n, 1)); rect(w, 1, 1.5, .5, 3, 2); rect(w, 1, 1.5, 5.5, 3, 2); rect(w, 2, 2, 1, 2, 1); rect(w, 2, 2, 6, 2, 1); w.forEach(p => o.push(p, { x: 24 - p.x, y: p.y, z: p.z })); rect(o, 0, 5.5, 0, 2, 8); rect(o, 1, 6, 1, 1, 6); rect(o, 2, 6, 2, 1, 4); o.push({ x: 9, y: -2, z: 0 }, { x: 17, y: -2, z: 0 }); return o } },
+  { id: 'cross', name: 'Crossroads', note: 'A tall centre', build() { const o = []; rect(o, 0, 4, 0, 4, 10); rect(o, 0, 0, 3, 4, 4); rect(o, 0, 8, 3, 4, 4); rect(o, 1, 4, 1, 4, 8); rect(o, 1, .5, 3.5, 3, 3); rect(o, 1, 8.5, 3.5, 3, 3); rect(o, 2, 4.5, 2, 3, 6); rect(o, 3, 5, 4, 2, 2); return o } }
 ];
 LAYOUTS.forEach(l => { l.P = l.build(); l.n = l.P.length });
 const byId = id => LAYOUTS.find(l => l.id === id) || LAYOUTS[0];
@@ -273,8 +291,8 @@ function fullPairs() {
 
 /* ---------------- state ---------------- */
 const board = $('#board'), stage = $('#stage');
-let set = Object.assign({ table: 'jade', sound: true, dim: true, nums: true }, store.get('settings', {}));
-let stats = Object.assign({ played: 0, won: 0, best: {} }, store.get('stats', {}));
+let set = Object.assign({ table: 'jade', sound: true, music: false, big: false, dim: true, nums: true }, store.get('settings', {}));
+let stats = Object.assign({ played: 0, won: 0, best: {}, daily: {} }, store.get('stats', {}));
 let S, L, G, els = [], zOf = [], sel = -1, hintList = [], hintAt = 0, anim = new Set(), combo = 0, lastMatch = 0, runFrom = null, geo = null;
 
 function elapsed() { return S.t + (runFrom ? performance.now() - runFrom : 0) }
@@ -283,22 +301,24 @@ function resume() { if (!runFrom && S && !S.done && !document.hidden && $('#moda
 function snap() { return S && { ...S, t: elapsed() } }
 function save() { if (S) store.set('game', snap()) }
 
-function newGame(id, faces) {
+function newGame(id, faces, daily = null) {
   L = byId(id); G = graph(L.P);
   const n = L.n;
   if (!faces) {
+    if (daily) rng = seeded(dayNum(daily) * 7919 + 104729);
     let order = null; while (!order) order = solvableOrder(G, n, [...Array(n).keys()]);
     const pairs = fullPairs().slice(0, n / 2);
     faces = new Array(n);
     order.forEach(([a, b], k) => { faces[a] = pairs[k][0]; faces[b] = pairs[k][1] });
+    rng = Math.random;
   }
-  S = { layout: L.id, faces, start: faces.slice(), gone: new Array(n).fill(false), hist: [], t: 0, done: false };
+  S = { layout: L.id, faces, start: faces.slice(), gone: new Array(n).fill(false), hist: [], t: 0, done: false, daily };
   stats.played++; store.set('stats', stats);
   runFrom = null; build(true); resume(); save();
 }
 function loadGame(g) {
   L = byId(g.layout); G = graph(L.P);
-  S = { layout: L.id, faces: g.faces, start: g.start || g.faces.slice(), gone: g.gone, hist: g.hist || [], t: g.t || 0, done: false };
+  S = { layout: L.id, faces: g.faces, start: g.start || g.faces.slice(), gone: g.gone, hist: g.hist || [], t: g.t || 0, done: false, daily: g.daily || null };
   build(false); resume();
 }
 const validSave = g => g && g.layout && !g.done && Array.isArray(g.faces) && Array.isArray(g.gone) && byId(g.layout).id === g.layout && g.faces.length === byId(g.layout).n && g.gone.length === g.faces.length && g.gone.includes(false);
@@ -309,12 +329,12 @@ function build(deal) {
   els = L.P.map((p, i) => {
     const e = document.createElement('div');
     e.className = 'tile'; e.dataset.i = i;
-    e.innerHTML = FACES[S.faces[i]].svg;
+    e.innerHTML = faceOf(S.faces[i]);
     e.setAttribute('aria-label', FACES[S.faces[i]].name);
     return e;
   });
   L.P.map((p, i) => i).sort((a, b) => drawOrder(L.P[a], L.P[b])).forEach((i, k) => { zOf[i] = els[i].style.zIndex = k + 1; board.appendChild(els[i]) });
-  $('#layname').textContent = L.name + ' · ' + L.n + ' tiles';
+  $('#layname').textContent = (S.daily ? 'Daily puzzle · ' : '') + L.name + ' · ' + L.n + ' tiles';
   fit(); update();
   if (deal && !reduced) dealIn();
 }
@@ -419,7 +439,7 @@ function shuffleTiles() {
   S.hist = []; combo = 0;
   idxs.forEach((i, k) => {
     const e = els[i];
-    const swap = () => { e.innerHTML = FACES[S.faces[i]].svg; e.setAttribute('aria-label', FACES[S.faces[i]].name) };
+    const swap = () => { e.innerHTML = faceOf(S.faces[i]); e.setAttribute('aria-label', FACES[S.faces[i]].name) };
     if (reduced) swap();
     else { e.animate([{ transform: 'none' }, { transform: 'scaleX(0)', offset: .5 }, { transform: 'none' }], { duration: 420, delay: k * 4, easing: 'ease-in-out' }); setTimeout(swap, 210 + k * 4) }
   });
@@ -471,10 +491,10 @@ function fireworks() {
 /* ---------------- sound (synthesised, no files) ---------------- */
 let ac = null, master = null;
 function wake() {
-  if (!set.sound) return;
+  if (!set.sound && !set.music) return;
   try {
     if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); master = ac.createGain(); master.gain.value = .55; master.connect(ac.destination) }
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state === 'suspended') ac.resume().then(musicOn).catch(() => {}); else musicOn();
   } catch { ac = null }
 }
 function tone(f, t, dur, type = 'sine', vol = .2) {
@@ -492,6 +512,62 @@ function noise(t, dur, f0, f1, vol = .15) {
   s.connect(bp).connect(v).connect(master); s.start(t);
 }
 const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+
+/* Background music: an endless, gently wandering pentatonic tune over slow pads, generated live. */
+let mus = null;
+const MEL = [-5, -3, 0, 2, 4, 7, 9, 12, 14, 16, 19], ROOTS = [0, -3, -7, -5], STEP = .4;
+function impulse(sec) {
+  const n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(2, n, ac.sampleRate);
+  for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let k = 0; k < n; k++) d[k] = (Math.random() * 2 - 1) * (1 - k / n) ** 3 }
+  return b;
+}
+function musicOn() {
+  if (!set.music || !ac || ac.state !== 'running' || mus) return;
+  const out = ac.createGain(), verb = ac.createConvolver(), wet = ac.createGain(), bus = ac.createGain();
+  out.gain.setValueAtTime(0, ac.currentTime); out.gain.linearRampToValueAtTime(.3, ac.currentTime + 3);
+  verb.buffer = impulse(3.5); wet.gain.value = .6;
+  bus.connect(out); bus.connect(verb); verb.connect(wet).connect(out); out.connect(ac.destination);
+  mus = { out, bus, step: 0, deg: 5, next: ac.currentTime + .2 };
+  mus.timer = setInterval(compose, 150); compose();
+}
+function musicOff() {
+  if (!mus) return;
+  const m = mus, t = ac.currentTime; mus = null; clearInterval(m.timer);
+  m.out.gain.cancelScheduledValues(t); m.out.gain.setValueAtTime(m.out.gain.value, t); m.out.gain.linearRampToValueAtTime(0, t + 1.2);
+  setTimeout(() => m.out.disconnect(), 6000);
+}
+function pluck(f, t, v) {
+  const o = ac.createOscillator(), o2 = ac.createOscillator(), g2 = ac.createGain(), lp = ac.createBiquadFilter(), env = ac.createGain();
+  o.type = 'triangle'; o2.type = 'sine'; o.frequency.value = f; o2.frequency.value = f * 2.003; g2.gain.value = .3;
+  lp.type = 'lowpass'; lp.frequency.setValueAtTime(f * 6, t); lp.frequency.exponentialRampToValueAtTime(f * 1.4, t + 1.4);
+  env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(v, t + .006); env.gain.exponentialRampToValueAtTime(.0001, t + 2.8);
+  o.connect(lp); o2.connect(g2).connect(lp); lp.connect(env).connect(mus.bus);
+  o.start(t); o2.start(t); o.stop(t + 2.9); o2.stop(t + 2.9);
+}
+function padChord(t, root, len) {
+  const f = 130.81 * 2 ** (root / 12);
+  [f, f * 1.5, f * 2, f * 2.52].forEach((x, k) => {
+    const o = ac.createOscillator(), e = ac.createGain();
+    o.type = 'sine'; o.frequency.value = x; o.detune.value = (Math.random() - .5) * 8;
+    e.gain.setValueAtTime(0, t); e.gain.linearRampToValueAtTime(k === 3 ? .012 : .03, t + 2.5); e.gain.setValueAtTime(k === 3 ? .012 : .03, t + len - .5); e.gain.linearRampToValueAtTime(0, t + len + 1.5);
+    o.connect(e).connect(mus.bus); o.start(t); o.stop(t + len + 1.6);
+  });
+}
+function compose() {
+  if (!mus) return;
+  while (mus.next < ac.currentTime + .8) {
+    const t = mus.next, s = mus.step;
+    if (s % 16 === 0) padChord(t, ROOTS[(s / 16) % 4], 16 * STEP);
+    const phraseRest = (s % 32) >= 28;
+    if (!phraseRest && Math.random() < (s % 2 ? .22 : .58)) {
+      mus.deg = Math.max(0, Math.min(MEL.length - 1, mus.deg + [-2, -1, -1, 1, 1, 2, 0][Math.floor(Math.random() * 7)] + (mus.deg > 8 ? -1 : mus.deg < 2 ? 1 : 0)));
+      const f = 261.63 * 2 ** (MEL[mus.deg] / 12);
+      pluck(f, t + Math.random() * .02, .07 + Math.random() * .05);
+      if (Math.random() < .12) pluck(f / 2, t, .045);
+    }
+    mus.step++; mus.next += STEP;
+  }
+}
 function sfx(kind, n = 1) {
   if (!set.sound || !ac || ac.state !== 'running') return;
   const t = ac.currentTime;
@@ -514,16 +590,27 @@ function close() { modal.hidden = true; resume() }
 modal.addEventListener('pointerdown', e => { if (e.target === modal && !S.done) close() });
 const shades = ['#ece0c4', '#f3e9d2', '#f8f1e1', '#fcf8ee', '#ffffff'];
 function preview(P) {
-  const mz = Math.max(...P.map(p => p.z)), W = (Math.max(...P.map(p => p.x)) + 2) * 5 + mz * 2 + 3, H = (Math.max(...P.map(p => p.y)) + 2) * 6.5 + mz * 2 + 3;
-  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[...P].sort(drawOrder).map(p => { const x = p.x * 5 + (mz - p.z) * 2, y = p.y * 6.5 + (mz - p.z) * 2; return `<rect x="${x + 1.4}" y="${y + 1.4}" width="10" height="13" rx="1.8" fill="#1c7d5d"/><rect x="${x}" y="${y}" width="10" height="13" rx="1.8" fill="${shades[p.z] || '#fff'}" stroke="#b9a77f" stroke-width=".5"/>` }).join('')}</svg>`;
+  const nx = Math.min(...P.map(p => p.x)), ny = Math.min(...P.map(p => p.y)), mz = Math.max(...P.map(p => p.z));
+  const W = (Math.max(...P.map(p => p.x)) - nx + 2) * 5 + mz * 2 + 3, H = (Math.max(...P.map(p => p.y)) - ny + 2) * 6.5 + mz * 2 + 3;
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${[...P].sort(drawOrder).map(p => { const x = (p.x - nx) * 5 + (mz - p.z) * 2, y = (p.y - ny) * 6.5 + (mz - p.z) * 2; return `<rect x="${x + 1.4}" y="${y + 1.4}" width="10" height="13" rx="1.8" fill="#1c7d5d"/><rect x="${x}" y="${y}" width="10" height="13" rx="1.8" fill="${shades[p.z] || '#fff'}" stroke="#b9a77f" stroke-width=".5"/>` }).join('')}</svg>`;
+}
+const dailyLayout = k => LAYOUTS[dayNum(k) % LAYOUTS.length];
+function streakNow() { const D = stats.daily; let n = dayNum(today()); if (!D[keyOf(n)]) n--; let c = 0; while (D[keyOf(n)]) { c++; n-- } return c }
+function startDaily() { const k = today(); modal.hidden = true; if (S.daily === k && !S.done) resume(); else newGame(dailyLayout(k).id, null, k) }
+function dailyCard() {
+  const k = today(), done = stats.daily[k], st = streakNow(), on = S.daily === k && !S.done;
+  const date = new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
+  return `<button class="daily" id="dDaily"><b>Daily puzzle</b><span class="st">${on ? 'Continue' : done ? 'Solved · ' + fmt(done) : 'Play'}</span><span>${date} · ${dailyLayout(k).name}${st ? ` · ${st}-day streak` : ' · a new deal every day'}</span></button>`;
 }
 function newDialog(fromWin) {
   open(`<h2>${fromWin ? 'Choose your next table' : 'New game'}</h2>
+  ${dailyCard()}
   <div class="lays">${LAYOUTS.map(l => `<button class="lay ${l.id === S.layout ? 'on' : ''}" data-l="${l.id}">${preview(l.P)}<b>${l.name}</b><span>${l.note} · ${l.n} tiles</span><span>${stats.best[l.id] ? 'Best ' + fmt(stats.best[l.id]) : 'Not cleared yet'}</span></button>`).join('')}</div>
   <div class="row">${fromWin ? '' : '<button class="ghost" id="dRestart">Restart this deal</button><button class="ghost" id="dKeep">Keep playing</button>'}</div>
   <p class="muted" style="margin-top:16px">Match pairs of identical tiles to clear the board. You can take a tile when nothing sits on top of it and its left or right side is open. Any flower matches any flower, and any season matches any season. Every deal can be solved.</p>`, () => {
+    $('#dDaily').onclick = startDaily;
     card.querySelectorAll('.lay').forEach(b => b.onclick = () => { modal.hidden = true; newGame(b.dataset.l) });
-    $('#dRestart') && ($('#dRestart').onclick = () => { modal.hidden = true; newGame(S.layout, S.start.slice()) });
+    $('#dRestart') && ($('#dRestart').onclick = () => { modal.hidden = true; newGame(S.layout, S.start.slice(), S.daily) });
     $('#dKeep') && ($('#dKeep').onclick = close);
   });
 }
@@ -532,12 +619,12 @@ function settingsDialog() {
   const sw = (k, t) => `<div class="opt"><span>${t}</span><button class="sw" role="switch" aria-checked="${!!set[k]}" data-k="${k}" aria-label="${t}"></button></div>`;
   open(`<h2>Settings</h2>
   <h3>Table</h3><div class="tables">${TABLES.map(([id, n, c]) => `<button class="tb ${set.table === id ? 'on' : ''}" data-t="${id}"><i style="background:radial-gradient(circle at 40% 35%,${c},#050505 140%)"></i>${n}</button>`).join('')}</div>
-  <div class="opts">${sw('sound', 'Sound effects')}${sw('dim', 'Shade tiles that can’t be taken yet')}${sw('nums', 'Corner numbers on tiles')}</div>
+  <div class="opts">${sw('sound', 'Sound effects')}${sw('music', 'Background music')}${sw('big', 'Large print tiles (big numbers and letters)')}${sw('dim', 'Shade tiles that can’t be taken yet')}${sw('nums', 'Corner numbers on tiles')}</div>
   <h3>Your records</h3><p class="muted">${stats.won} won of ${stats.played} played</p>
   <div class="bests">${LAYOUTS.map(l => `<div>${l.name}<b>${stats.best[l.id] ? fmt(stats.best[l.id]) : '–'}</b></div>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="pri" id="dDone">Done</button></div>
-  <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game. Your game is saved on this device as you play.</p>`, () => {
-    card.querySelectorAll('.sw').forEach(b => b.onclick = () => { set[b.dataset.k] = !set[b.dataset.k]; b.setAttribute('aria-checked', set[b.dataset.k]); applySet(); if (b.dataset.k === 'sound' && set.sound) { wake(); sfx('tap') } });
+  <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game · M music. Your game is saved on this device as you play.</p>`, () => {
+    card.querySelectorAll('.sw').forEach(b => b.onclick = () => { set[b.dataset.k] = !set[b.dataset.k]; b.setAttribute('aria-checked', set[b.dataset.k]); applySet(); const k = b.dataset.k; if (k === 'sound' && set.sound) { wake(); sfx('tap') } if (k === 'music') set.music ? wake() : musicOff(); if (k === 'big') refreshFaces() });
     card.querySelectorAll('.tb').forEach(b => b.onclick = () => { set.table = b.dataset.t; card.querySelectorAll('.tb').forEach(x => x.classList.toggle('on', x === b)); applySet() });
     $('#dDone').onclick = close;
   });
@@ -545,12 +632,14 @@ function settingsDialog() {
 function win() {
   pause(); S.done = true;
   const t = S.t, prev = stats.best[S.layout], best = !prev || t < prev;
-  stats.won++; if (best) stats.best[S.layout] = t; store.set('stats', stats);
-  store.set('game', null); update();
+  stats.won++; if (best) stats.best[S.layout] = t;
+  if (S.daily && (!stats.daily[S.daily] || t < stats.daily[S.daily])) stats.daily[S.daily] = t;
+  store.set('stats', stats); store.set('game', null); update();
   sfx('win'); fireworks();
-  open(`<h2>Board cleared!</h2><p class="big">${fmt(t)}${best ? '<span class="badge">New best</span>' : ''}</p>
-  <p class="muted">${L.name} · ${best && prev ? 'Previous best ' + fmt(prev) : prev ? 'Best ' + fmt(prev) : 'Your first ' + L.name + ' win'}</p>
-  <div class="row"><button class="pri" id="dAgain">Play ${L.name} again</button><button class="ghost" id="dOther">Choose a layout</button></div>`, () => {
+  const st = S.daily ? streakNow() : 0;
+  open(`<h2>${S.daily ? 'Daily puzzle solved!' : 'Board cleared!'}</h2><p class="big">${fmt(t)}${best ? '<span class="badge">New best</span>' : ''}</p>
+  <p class="muted">${S.daily ? (st > 1 ? `That’s a ${st}-day streak. ` : '') + 'A new daily deal arrives tomorrow. ' : ''}${L.name} · ${best && prev ? 'previous best ' + fmt(prev) : prev ? 'best ' + fmt(prev) : 'your first ' + L.name + ' win'}</p>
+  <div class="row"><button class="pri" id="dAgain">${S.daily ? 'Another ' + L.name + ' game' : 'Play ' + L.name + ' again'}</button><button class="ghost" id="dOther">Choose a layout</button></div>`, () => {
     $('#dAgain').onclick = () => { modal.hidden = true; newGame(S.layout) };
     $('#dOther').onclick = () => newDialog(true);
   });
@@ -564,6 +653,7 @@ function stuck() {
     $('#dNew').onclick = () => newDialog(false);
   });
 }
+function refreshFaces() { els.forEach((e, i) => { e.innerHTML = faceOf(S.faces[i]) }) }
 function applySet() {
   document.body.dataset.table = set.table;
   board.classList.toggle('dim', set.dim); board.classList.toggle('noidx', !set.nums);
@@ -594,10 +684,11 @@ addEventListener('keydown', e => {
   if (!modal.hidden) return;
   const k = e.key.toLowerCase();
   if (k === 'h') hint(); else if (k === 'u') undo(); else if (k === 's') shuffleTiles(); else if (k === 'n') newDialog(false);
+  else if (k === 'm') { set.music = !set.music; applySet(); set.music ? wake() : musicOff() }
 });
 const stageObs = new ResizeObserver(() => fit()); stageObs.observe(stage);
 addEventListener('resize', sizeFx); sizeFx();
-document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save() } else resume() });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); ac?.suspend().catch(() => {}) } else { resume(); if (ac && (set.sound || set.music)) ac.resume().catch(() => {}) } });
 addEventListener('pagehide', save);
 setInterval(() => { if (S) $('#time').textContent = fmt(elapsed()) }, 500);
 setInterval(save, 10000);

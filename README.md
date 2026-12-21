@@ -10,7 +10,8 @@ installs like an app on Android tablets and Windows PCs and works offline.
 - Any flower matches any flower; any season matches any season.
 - Every deal is generated to be solvable. If you paint yourself into a corner, Shuffle re-deals the remaining
   tiles into a new solvable arrangement.
-- Keys: H hint, U or Ctrl+Z undo, S shuffle, N new game, M music.
+- New players get an illustrated "How to play" guide on first launch; reopen it any time with the Help button (or ?).
+- Keys: H hint, U or Ctrl+Z undo, S shuffle, N new game, M music, ? help.
 
 Layouts: Turtle (classic, 144), Twin Peaks (144), Pyramid (144), Teahouse (quick, 72), Fortress (144),
 Butterfly (128), Crossroads (144).

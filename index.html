@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Turtle Supper</title>
-<meta name="claude:search" content="Turtle Supper is a mahjong solitaire game: clear the board by matching pairs of identical free tiles from stacked layouts like the classic turtle. Ivory tiles with green backs sit on a jade felt table, with sparkle effects, combos, hints, undo, shuffle, a daily puzzle, optional large-print tiles, gentle generated background music and fireworks when you win. Also known as Shanghai solitaire or tile matching.">
+<meta name="claude:search" content="Turtle Supper is a mahjong solitaire game: clear the board by matching pairs of identical free tiles from stacked layouts like the classic turtle. Ivory tiles with green backs sit on a jade felt table, with an illustrated how-to-play guide, sparkle effects, combos, hints, undo, shuffle, a daily puzzle, optional large-print tiles, gentle generated background music and fireworks when you win. Also known as Shanghai solitaire or tile matching.">
 <meta name="theme-color" content="#0b3b33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -110,6 +110,35 @@ h1{font:400 clamp(24px,3vw,32px)/1.05 Marcellus,Georgia,serif;margin:0;color:var
 .tb{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 14px 6px 8px;border-radius:14px;border:2px solid #e2d4b2;background:#fffaf0;color:#2b2112;font-weight:600}
 .tb i{width:30px;height:30px;border-radius:8px}
 .tb.on{border-color:#1b7a5a}
+.card{position:relative}
+.card ul{margin:0 0 14px;padding-left:22px}.card li{margin:4px 0}
+.lead{font-size:18px}
+.x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;font-size:30px;line-height:1;color:#6d5c3f}
+.mt{position:relative;isolation:isolate;flex:none;width:54px;height:71px;border-radius:8px;background:linear-gradient(150deg,#fffef9,#f6efdd 55%,#e9dec4);box-shadow:inset 0 0 0 1px #fff,2px 2px 0 #d9cba6,4px 4px 0 var(--back),6px 7px 0 rgba(0,0,0,.18)}
+.mt svg{position:absolute;left:5%;top:4%;width:90%;height:92%}
+.mt.sm{width:40px;height:53px;border-radius:6px}
+.mt.stuck::before{content:'';position:absolute;inset:0;border-radius:inherit;background:rgba(45,30,5,.32);z-index:1}
+.mt.gold{background:linear-gradient(150deg,#fffbe6,#ffeaa6 55%,#f5cd67);outline:3px solid var(--gold);outline-offset:1px}
+.demo{display:flex;flex-wrap:wrap;gap:24px 44px;align-items:flex-end;justify-content:center;padding:20px 16px;margin:8px 0 16px;border-radius:16px;background:radial-gradient(ellipse at 50% 40%,var(--f1),var(--f2));color:var(--ivory)}
+.demo figure{margin:0;display:grid;gap:10px;justify-items:center}
+.demo figcaption{font-size:14px}
+.pair{display:flex;align-items:center;gap:10px;font-size:26px}
+.rowt,.capt{display:grid;grid-template-columns:repeat(3,54px)}
+.capt{gap:0}
+.ok,.no{font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;justify-self:center;white-space:nowrap}
+.ok{background:#c9f2dc;color:#0d5236}.no{background:#ffd9cf;color:#8a2412}
+.stack{position:relative;width:84px;height:92px}.stack .mt{position:absolute}.stack .low{left:28px;top:20px}.stack .top{left:0;top:0}
+.kinds{display:grid;gap:8px;margin:6px 0 12px}
+.kind{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:10px 12px;border-radius:14px;background:#f6edd6}
+.kt{flex:1 1 170px}.kt b{display:block;font:400 20px/1.2 Marcellus,Georgia,serif;color:#14352b}.kt span{font-size:14px;color:#6d5c3f}
+.ks{display:flex;gap:9px;flex-wrap:wrap}
+.btns{display:grid;gap:2px}.btns div{display:flex;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid #eadfc4}
+.btns i{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:var(--btn);color:#fff8e6}
+.btns svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.btns b{display:block}.btns span{font-size:15px;color:#5a4a2e}
+.hnav{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 calc(-1*clamp(18px,3vw,30px));padding:12px 0 clamp(18px,3vw,30px);position:sticky;bottom:calc(-1*clamp(18px,3vw,30px));background:#f5ecd5;z-index:2}
+#hp h2{padding-right:44px}
+.dots{display:flex;gap:8px}.dots i{width:10px;height:10px;border-radius:50%;background:#d8c69c}.dots i.on{background:#1b7a5a}
 .card h3{font:400 22px/1.2 Marcellus,Georgia,serif;margin:18px 0 6px;color:#14352b}
 .bests{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .bests div{padding:8px 12px;border-radius:12px;background:#f3e8cd}
@@ -139,6 +168,7 @@ body.lite .tile,body.lite .bar i{transition:none}
   <button id="bShuffle" title="Shuffle (S)"><svg viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><b>Shuffle</b></button>
   <button id="bNew" title="New game (N)"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><path d="M6.5 16v5M4 18.5h5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><b>New game</b></button>
   <button id="bSet" title="Settings"><svg viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg><b>Settings</b></button>
+  <button id="bHelp" title="How to play (?)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg><b>Help</b></button>
   <button id="bFull" title="Full screen"><svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg><b>Full screen</b></button>
  </nav>
 </div>
@@ -611,12 +641,13 @@ function newDialog(fromWin) {
   open(`<h2>${fromWin ? 'Choose your next table' : 'New game'}</h2>
   ${dailyCard()}
   <div class="lays">${LAYOUTS.map(l => `<button class="lay ${l.id === S.layout ? 'on' : ''}" data-l="${l.id}">${preview(l.P)}<b>${l.name}</b><span>${l.note} · ${l.n} tiles</span><span>${stats.best[l.id] ? 'Best ' + fmt(stats.best[l.id]) : 'Not cleared yet'}</span></button>`).join('')}</div>
-  <div class="row">${fromWin ? '' : '<button class="ghost" id="dRestart">Restart this deal</button><button class="ghost" id="dKeep">Keep playing</button>'}</div>
+  <div class="row">${fromWin ? '' : '<button class="ghost" id="dRestart">Restart this deal</button><button class="ghost" id="dKeep">Keep playing</button>'}<button class="ghost" id="dHelp">How to play</button></div>
   <p class="muted" style="margin-top:16px">Match pairs of identical tiles to clear the board. You can take a tile when nothing sits on top of it and its left or right side is open. Any flower matches any flower, and any season matches any season. Every deal can be solved.</p>`, () => {
     $('#dDaily').onclick = startDaily;
     card.querySelectorAll('.lay').forEach(b => b.onclick = () => { modal.hidden = true; newGame(b.dataset.l) });
     $('#dRestart') && ($('#dRestart').onclick = () => { modal.hidden = true; newGame(S.layout, S.start.slice(), S.daily) });
     $('#dKeep') && ($('#dKeep').onclick = close);
+    $('#dHelp').onclick = () => help();
   });
 }
 const TABLES = [['jade', 'Jade', '#13664f'], ['lacquer', 'Lacquer', '#962326'], ['ink', 'Midnight', '#24356b']];
@@ -628,7 +659,7 @@ function settingsDialog() {
   <h3>Your records</h3><p class="muted">${stats.won} won of ${stats.played} played</p>
   <div class="bests">${LAYOUTS.map(l => `<div>${l.name}<b>${stats.best[l.id] ? fmt(stats.best[l.id]) : '–'}</b></div>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="pri" id="dDone">Done</button></div>
-  <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game · M music. Your game is saved on this device as you play.</p>`, () => {
+  <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game · M music · ? help. Your game is saved on this device as you play.</p>`, () => {
     card.querySelectorAll('.sw').forEach(b => b.onclick = () => { set[b.dataset.k] = !set[b.dataset.k]; b.setAttribute('aria-checked', set[b.dataset.k]); applySet(); const k = b.dataset.k; if (k === 'sound' && set.sound) { wake(); sfx('tap') } if (k === 'music') set.music ? wake() : musicOff(); if (k === 'big') refreshFaces() });
     card.querySelectorAll('.tb').forEach(b => b.onclick = () => { set.table = b.dataset.t; card.querySelectorAll('.tb').forEach(x => x.classList.toggle('on', x === b)); applySet() });
     $('#dDone').onclick = close;
@@ -690,6 +721,7 @@ addEventListener('keydown', e => {
   if (!modal.hidden) return;
   const k = e.key.toLowerCase();
   if (k === 'h') hint(); else if (k === 'u') undo(); else if (k === 's') shuffleTiles(); else if (k === 'n') newDialog(false);
+  else if (k === '?' || e.key === 'F1') { e.preventDefault(); help() }
   else if (k === 'm') { set.music = !set.music; applySet(); set.music ? wake() : musicOff() }
 });
 const stageObs = new ResizeObserver(() => fit()); stageObs.observe(stage);
@@ -700,10 +732,51 @@ let shown = ''; setInterval(() => { if (!S) return; const t = fmt(elapsed()); if
 setInterval(save, 10000);
 window.__mj = { pairs: () => pairs(), state: () => S, newGame };
 
+/* ---------------- how to play ---------------- */
+const mt = (f, c = '') => `<div class="mt ${c}">${faceOf(f)}</div>`;
+const icon = id => document.querySelector(`#${id} svg`).outerHTML;
+const kind = (n, d, ids) => `<div class="kind"><div class="kt"><b>${n}</b><span>${d}</span></div><div class="ks">${ids.map(i => mt(i, 'sm')).join('')}</div></div>`;
+const btn = (id, n, d) => `<div><i>${icon(id)}</i><p style="margin:0"><b>${n}</b><span>${d}</span></p></div>`;
+const HELP = [
+  () => `<h2>How to play</h2><p class="lead">Clear the board by taking away matching pairs of tiles.</p>
+  <div class="demo"><figure><div class="pair">${mt(4, 'gold')}<span>+</span>${mt(4)}</div><figcaption>Tap one tile, then tap its twin</figcaption></figure></div>
+  <p>The first tile you tap glows gold. Tap an identical tile and the pair flies away. Tap the glowing tile again to put it back down. Take away every tile to win.</p>`,
+  () => `<h2>Which tiles can you take?</h2><p>You can only take a tile that is <b>free</b>:</p>
+  <ul><li>nothing is sitting on top of it, <b>and</b></li><li>its left side <b>or</b> its right side is open.</li></ul>
+  <div class="demo"><figure><div class="rowt">${mt(20)}${mt(22, 'stuck')}${mt(24)}</div><figcaption class="capt"><span class="ok">Free</span><span class="no">Stuck</span><span class="ok">Free</span></figcaption></figure>
+  <figure><div class="stack">${mt(12, 'stuck low')}${mt(30, 'top')}</div><figcaption><span class="ok">Top: free</span> <span class="no">Under: stuck</span></figcaption></figure></div>
+  <p class="muted">The middle tile is stuck because tiles touch both its sides. Stuck tiles are shaded darker, so the bright tiles are the ones you can take. If you tap a stuck tile it gives a little wiggle.</p>`,
+  () => `<h2>Know your tiles</h2><p>Tiles match when they are exactly the same, with two friendly exceptions at the bottom.</p>
+  <div class="kinds">${kind('Circles', 'Numbered 1 to 9: count the circles', [0, 4, 8])}${kind('Bamboo', 'Numbered 1 to 9. The 1 is a bird.', [9, 12, 17])}${kind('Characters', 'The top symbol is the number, 1 to 9', [18, 22, 26])}${kind('Winds', 'East, South, West and North', [27, 28, 29, 30])}${kind('Dragons', 'Red, green and white', [31, 32, 33])}${kind('Flowers', 'Any flower matches any other flower', [34, 35, 36, 37])}${kind('Seasons', 'Any season matches any other season', [38, 39, 40, 41])}</div>
+  <p class="muted">The small number or letter in each corner tells you what the tile is. For big, easy-to-read numbers, turn on <b>Large print tiles</b> in Settings.</p>`,
+  () => `<h2>Handy buttons and tips</h2><div class="btns">${btn('bUndo', 'Undo', 'Takes back your last pair. Undo as many times as you like.')}${btn('bHint', 'Hint', 'Lights up a pair you can take. Press again to see another.')}${btn('bShuffle', 'Shuffle', 'Mixes the tiles that are left into a new arrangement that can still be won.')}${btn('bNew', 'New game', 'Choose a layout, replay the same deal, or play the Daily puzzle.')}${btn('bSet', 'Settings', 'Table colour, sound, music, large print and more.')}</div>
+  <h3>Tips</h3><ul><li>Every game can be won. If you get stuck, use Undo or Shuffle.</li><li>Work on tall stacks and the ends of long rows first. Those tiles hold up many others.</li><li>When three matching tiles are free, take the pair that frees up the most new tiles.</li><li>There is no rush. The clock only counts toward your best times.</li></ul>`
+];
+function help() {
+  let pg = 0; store.set('helped', true);
+  open(`<button class="x" id="hX" aria-label="Close">×</button><div id="hp"></div><div class="hnav"><button class="ghost" id="hBack">Back</button><div class="dots">${HELP.map(() => '<i></i>').join('')}</div><button class="pri" id="hNext">Next</button></div>`, () => {
+    const show = () => {
+      $('#hp').innerHTML = HELP[pg]();
+      $('#hBack').style.visibility = pg ? 'visible' : 'hidden';
+      $('#hNext').textContent = pg === HELP.length - 1 ? 'Start playing' : 'Next';
+      card.querySelectorAll('.dots i').forEach((d, k) => d.classList.toggle('on', k === pg));
+      card.scrollTop = 0;
+    };
+    const done = () => { store.set('helped', true); close() };
+    $('#hBack').onclick = () => { if (pg) { pg--; show() } };
+    $('#hNext').onclick = () => { if (pg < HELP.length - 1) { pg++; show() } else done() };
+    $('#hX').onclick = done;
+    show();
+  });
+  card.querySelector('#hNext').focus({ preventScroll: true });
+}
+$('#bHelp').onclick = help;
+
 function boot(d) {
   applySet();
   const g = d?.S || store.get('game');
   if (validSave(g)) loadGame(g); else newGame('turtle');
+  if (!store.get('helped')) setTimeout(() => { if (modal.hidden) help() }, reduced ? 300 : 1500);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({ S: snap() }));

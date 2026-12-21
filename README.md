@@ -1,0 +1,31 @@
+# Jade Mahjong
+
+A clean mahjong solitaire game with no ads, no tracking and no accounts. It's a single web page that
+installs like an app on Android tablets and Windows PCs and works offline.
+
+## Play
+- Match pairs of identical tiles. A tile is free when nothing is on top of it and its left or right side is open.
+- Any flower matches any flower; any season matches any season.
+- Every deal is generated to be solvable. If you paint yourself into a corner, Shuffle re-deals the remaining
+  tiles into a new solvable arrangement.
+- Keys: H hint, U or Ctrl+Z undo, S shuffle, N new game.
+
+Layouts: Turtle (classic, 144), Twin Peaks (144), Pyramid (144), Teahouse (quick, 72).
+Tables: Jade, Lacquer, Midnight. Progress, settings and best times are saved on the device.
+
+## Files
+| File | Purpose |
+|---|---|
+| `index.html` | The whole game: HTML, CSS, JS and all tile art as inline SVG |
+| `manifest.webmanifest`, `icon*.{svg,png}` | Makes it installable (home-screen icon, full screen) |
+| `sw.js` | Service worker: offline play after first visit |
+
+## Run locally
+```
+python3 -m http.server 8000
+```
+then open http://localhost:8000. (Opening `index.html` directly also works, minus offline/install.)
+
+## Install on a tablet or PC
+Host the folder on any HTTPS static host (GitHub Pages, Netlify, Cloudflare Pages), open it in
+Chrome on Android → menu → **Add to Home screen**, or Chrome/Edge on Windows → **Install app** in the address bar.

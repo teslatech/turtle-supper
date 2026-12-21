@@ -1,13 +1,23 @@
-// Offline support: cache the app shell, serve it cache-first, refresh in the background.
-const CACHE = 'turtle-supper-v2';
+// Offline support. The page itself is fetched network-first, so updates show up on the next launch
+// when online; with no connection the cached copy is used. Icons and fonts are served cache-first.
+const CACHE = 'turtle-supper-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting() });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim() });
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET') return;
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const page = req.mode === 'navigate' || /\/(index\.html)?$/.test(new URL(req.url).pathname);
   e.respondWith(caches.open(CACHE).then(async c => {
-    const hit = await c.match(e.request, { ignoreSearch: true });
-    const net = fetch(e.request).then(r => { if (r.ok || r.type === 'opaque') c.put(e.request, r.clone()); return r }).catch(() => hit);
+    const put = r => { if (r.ok || r.type === 'opaque') c.put(req, r.clone()); return r };
+    if (page) {
+      const net = fetch(req, { cache: 'no-cache' }).then(put);
+      const timeout = new Promise(res => setTimeout(res, 4000));
+      try { const r = await Promise.race([net, timeout]); if (r) return r } catch {}
+      return (await c.match(req, { ignoreSearch: true })) || (await c.match('./index.html')) || net;
+    }
+    const hit = await c.match(req, { ignoreSearch: true });
+    const net = fetch(req).then(put).catch(() => hit);
     return hit || net;
   }));
 });

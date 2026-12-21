@@ -1,7 +1,7 @@
 {
-  "name": "Jade Mahjong",
-  "short_name": "Mahjong",
-  "description": "Mahjong solitaire. No ads, no tracking, works offline.",
+  "name": "Turtle Supper",
+  "short_name": "Turtle Supper",
+  "description": "Turtle Supper: a tile-matching solitaire game. No ads, no tracking, works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

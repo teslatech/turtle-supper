@@ -1,5 +1,7 @@
-# Jade Mahjong
+# Turtle Supper
 
+
+Play it at **https://teslatech.github.io/turtle-supper/**
 A clean mahjong solitaire game with no ads, no tracking and no accounts. It's a single web page that
 installs like an app on Android tablets and Windows PCs and works offline.
 

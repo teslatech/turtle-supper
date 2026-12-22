@@ -41,3 +41,7 @@ Chrome on Android → menu → **Add to Home screen**, or Chrome/Edge on Windows
 ## Credits
 Modern tile style artwork: [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) by FluffyStuff,
 public domain (CC0). Editor metadata was stripped from the SVGs; the artwork is unchanged. All other art is original to this project.
+
+## License
+Turtle Supper is released under the [MIT License](LICENSE). Copyright (c) 2026 teslatech.
+The Modern tile artwork in `tiles/modern/` is public domain (CC0) and is not covered by that copyright.

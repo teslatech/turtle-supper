@@ -17,7 +17,7 @@ Layouts: Turtle (classic, 144), Twin Peaks (144), Pyramid (144), Teahouse (quick
 Butterfly (128), Crossroads (144).
 
 - **Daily puzzle**: a fresh deal each day (seeded from the date, layout rotates), with a streak counter.
-- **Large print tiles**: big numerals and letters on the suit and wind tiles, for easier reading.
+- **Tile styles**: Classic, Large print (big numerals and letters), Modern, and High contrast (dark tiles, bright symbols).
 - **Background music**: soft, endless pentatonic music generated live in the browser (off by default).
 - Tables: Jade, Lacquer, Midnight. Progress, settings, best times and daily results are saved on the device.
 
@@ -37,3 +37,7 @@ then open http://localhost:8000. (Opening `index.html` directly also works, minu
 ## Install on a tablet or PC
 Host the folder on any HTTPS static host (GitHub Pages, Netlify, Cloudflare Pages), open it in
 Chrome on Android → menu → **Add to Home screen**, or Chrome/Edge on Windows → **Install app** in the address bar.
+
+## Credits
+Modern tile style artwork: [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) by FluffyStuff,
+public domain (CC0). Editor metadata was stripped from the SVGs; the artwork is unchanged. All other art is original to this project.

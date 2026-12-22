@@ -1,7 +1,8 @@
 // Offline support. The page itself is fetched network-first, so updates show up on the next launch
 // when online; with no connection the cached copy is used. Icons and fonts are served cache-first.
-const CACHE = 'turtle-supper-v4';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png'];
+const CACHE = 'turtle-supper-v5';
+const MODERN = ['Ton', 'Nan', 'Shaa', 'Pei', 'Chun', 'Hatsu', ...['Pin', 'Sou', 'Man'].flatMap(s => [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => s + n))].map(n => `./tiles/modern/${n}.svg`);
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', ...MODERN];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL))); self.skipWaiting() });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim() });
 self.addEventListener('fetch', e => {

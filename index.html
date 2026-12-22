@@ -37,7 +37,10 @@ h1{font:400 clamp(24px,3vw,32px)/1.05 Marcellus,Georgia,serif;margin:0;color:var
 .chip.warn output{color:#ffb4a0}
 .bar{height:3px;margin:0 max(16px,2vw);border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c99a3a,var(--gold),#fff3c4);transition:width .5s}
-#stage{flex:1;position:relative}
+#stage{flex:1;position:relative;overflow:hidden;touch-action:none}
+#bFit{position:absolute;right:12px;top:10px;z-index:5;display:flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.45);color:var(--ivory);font:600 14px/1 Inter,sans-serif;cursor:pointer}
+#bFit svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#bFit[hidden]{display:none}
 #board{position:absolute;z-index:1}
 .dock{display:flex;justify-content:center;gap:6px;padding:6px 12px 12px;flex-wrap:wrap}
 .dock button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:72px;min-height:56px;padding:6px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);font-size:13px;font-weight:600;transition:background .15s,transform .1s}
@@ -173,7 +176,7 @@ body.lite .tile,body.lite .bar i{transition:none}
   </div>
  </header>
  <div class="bar"><i id="prog"></i></div>
- <div id="stage"><div id="board" class="dim" aria-label="Tile board"></div></div>
+ <div id="stage"><div id="board" class="dim" aria-label="Tile board"></div><button id="bFit" hidden title="Fit whole board (0)"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Fit board</button></div>
  <nav class="dock" aria-label="Game controls">
   <button id="bUndo" title="Undo (U)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg><b>Undo</b></button>
   <button id="bHint" title="Hint (H)"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg><b>Hint</b></button>
@@ -343,7 +346,7 @@ function fullPairs() {
 }
 
 /* ---------------- state ---------------- */
-const board = $('#board'), stage = $('#stage');
+const board = $('#board'), stage = $('#stage'), Z = { k: 1, x: 0, y: 0 }, ZMAX = 4;
 let set = Object.assign({ table: 'jade', style: 'classic', sound: true, music: false, lite: false, dim: true, nums: true }, store.get('settings', {}));
 if (set.big && !store.get('settings', {}).style) set.style = 'big';
 delete set.big;
@@ -380,7 +383,7 @@ const validSave = g => g && g.layout && !g.done && Array.isArray(g.faces) && Arr
 
 /* ---------------- render ---------------- */
 function build(deal) {
-  board.innerHTML = ''; sel = -1; anim.clear(); clearHint();
+  board.innerHTML = ''; sel = -1; anim.clear(); clearHint(); Z.k = 1; Z.x = Z.y = 0;
   els = L.P.map((p, i) => {
     const e = document.createElement('div');
     e.className = 'tile'; e.dataset.i = i;
@@ -398,10 +401,13 @@ function fit() {
   const r = stage.getBoundingClientRect(); if (r.width < 10 || r.height < 10) return;
   const P = L.P, minX = Math.min(...P.map(p => p.x)), minY = Math.min(...P.map(p => p.y)), maxZ = Math.max(...P.map(p => p.z));
   const sx = (Math.max(...P.map(p => p.x)) + 2 - minX) / 2, sy = (Math.max(...P.map(p => p.y)) + 2 - minY) / 2, zr = maxZ + 1.5, ratio = 1.32, dk = .12, pad = 14;
-  const tw = Math.max(16, Math.min((r.width - pad * 2) / (sx + zr * dk), (r.height - pad * 2) / (sy * ratio + zr * dk), 120));
+  const tw = Z.k * Math.max(16, Math.min((r.width - pad * 2) / (sx + zr * dk), (r.height - pad * 2) / (sy * ratio + zr * dk), 120));
   const th = tw * ratio, d = tw * dk, bw = sx * tw + zr * d, bh = sy * th + zr * d;
+  const mx = Math.max(0, (bw - r.width) / 2 + pad), my = Math.max(0, (bh - r.height) / 2 + pad);
+  Z.x = Math.max(-mx, Math.min(mx, Z.x)); Z.y = Math.max(-my, Math.min(my, Z.y));
   geo = { tw, th, d };
-  board.style.cssText = `--tw:${tw}px;--th:${th}px;--d:${d}px;width:${bw}px;height:${bh}px;left:${(r.width - bw) / 2}px;top:${(r.height - bh) / 2}px`;
+  board.style.cssText = `--tw:${tw}px;--th:${th}px;--d:${d}px;width:${bw}px;height:${bh}px;left:${(r.width - bw) / 2 + Z.x}px;top:${(r.height - bh) / 2 + Z.y}px`;
+  $('#bFit').hidden = Z.k < 1.02;
   P.forEach((p, i) => { els[i].style.left = (p.x - minX) * tw / 2 + (maxZ - p.z) * d + 'px'; els[i].style.top = (p.y - minY) * th / 2 + (maxZ - p.z) * d + 'px' });
 }
 const onBoard = () => S.gone.map(g => !g);
@@ -684,7 +690,7 @@ function settingsDialog() {
   <h3>Your records</h3><p class="muted">${stats.won} won of ${stats.played} played</p>
   <div class="bests">${LAYOUTS.map(l => `<div>${l.name}<b>${stats.best[l.id] ? fmt(stats.best[l.id]) : '–'}</b></div>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="pri" id="dDone">Done</button></div>
-  <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game · M music · ? help. Your game is saved on this device as you play.</p>
+  <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game · M music · + / − zoom · 0 fit · ? help. Your game is saved on this device as you play.</p>
   <p class="credit">Modern tile artwork: <a href="https://github.com/FluffyStuff/riichi-mahjong-tiles" target="_blank" rel="noopener">riichi-mahjong-tiles by FluffyStuff</a>, public domain.</p>`, () => {
     card.querySelectorAll('.sw').forEach(b => b.onclick = () => { set[b.dataset.k] = !set[b.dataset.k]; b.setAttribute('aria-checked', set[b.dataset.k]); applySet(); const k = b.dataset.k; if (k === 'sound' && set.sound) { wake(); sfx('tap') } if (k === 'music') set.music ? wake() : musicOff(); });
     card.querySelectorAll('.tsb').forEach(b => b.onclick = () => { set.style = b.dataset.s; card.querySelectorAll('.tsb').forEach(x => x.classList.toggle('on', x === b)); applySet(); refreshFaces() });
@@ -727,12 +733,66 @@ function applySet() {
 }
 
 /* ---------------- wiring ---------------- */
-board.addEventListener('pointerdown', e => {
-  if (e.button > 0) return;
-  const t = e.target.closest('.tile');
-  if (t) tap(+t.dataset.i);
-  else if (sel >= 0) { els[sel].classList.remove('sel'); sel = -1 }
+/* Board gestures: tap a tile, drag to pan when zoomed in, pinch or mouse wheel to zoom. */
+const ptrs = new Map(); let gest = null, multi = false, lastBlank = 0;
+const stageXY = e => { const r = stage.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top } };
+function zoomTo(m0, s, tx, ty, k0 = Z.k, x0 = Z.x, y0 = Z.y) {
+  // scale by s around stage point m0, then move by (tx,ty); same maths as the live CSS preview
+  const w = stage.clientWidth / 2, h = stage.clientHeight / 2;
+  Z.k = Math.max(1, Math.min(ZMAX, k0 * s)); s = Z.k / k0;
+  Z.x = m0.x + (w + x0 - m0.x) * s + tx - w; Z.y = m0.y + (h + y0 - m0.y) * s + ty - h;
+  board.style.transform = ''; fit();
+}
+function gBegin() {
+  const p = [...ptrs.values()];
+  const m = p.length > 1 ? { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 } : { x: p[0].x, y: p[0].y };
+  gest = { m0: m, m, d0: p.length > 1 ? Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y) || 1 : 0, s: 1, n: p.length };
+  board.style.transformOrigin = `${m.x - board.offsetLeft}px ${m.y - board.offsetTop}px`;
+}
+function gCommit() {
+  if (!gest) return;
+  const g = gest; gest = null;
+  if (g.s !== 1 || g.m.x !== g.m0.x || g.m.y !== g.m0.y) zoomTo(g.m0, g.s, g.m.x - g.m0.x, g.m.y - g.m0.y); else board.style.transform = '';
+}
+stage.addEventListener('pointerdown', e => {
+  if (e.button > 0 || e.target.closest('#bFit')) return;
+  try { stage.setPointerCapture(e.pointerId) } catch {}
+  const p = stageXY(e);
+  ptrs.set(e.pointerId, { ...p, sx: p.x, sy: p.y, t: e.target.closest('.tile'), moved: false });
+  if (ptrs.size > 1) multi = true;
+  gCommit(); gBegin();
 });
+stage.addEventListener('pointermove', e => {
+  const q = ptrs.get(e.pointerId); if (!q || !gest) return;
+  const p = stageXY(e); q.x = p.x; q.y = p.y;
+  if (Math.hypot(q.x - q.sx, q.y - q.sy) > 12) q.moved = true;
+  const v = [...ptrs.values()];
+  if (gest.n > 1 && v.length > 1) {
+    gest.m = { x: (v[0].x + v[1].x) / 2, y: (v[0].y + v[1].y) / 2 };
+    gest.s = Math.max(1 / Z.k, Math.min(ZMAX / Z.k, Math.hypot(v[0].x - v[1].x, v[0].y - v[1].y) / gest.d0));
+  } else if (Z.k > 1 && q.moved) gest.m = { x: q.x, y: q.y };
+  else return;
+  board.style.transform = `translate(${gest.m.x - gest.m0.x}px,${gest.m.y - gest.m0.y}px) scale(${gest.s})`;
+});
+function pEnd(e, cancel) {
+  const q = ptrs.get(e.pointerId); if (!q) return;
+  ptrs.delete(e.pointerId);
+  gCommit();
+  if (ptrs.size) { gBegin(); return }
+  const wasMulti = multi; multi = false;
+  if (cancel || wasMulti || q.moved) return;
+  if (q.t) { tap(+q.t.dataset.i); return }
+  if (sel >= 0) { els[sel].classList.remove('sel'); sel = -1 }
+  const now = performance.now();
+  if (now - lastBlank < 350 && Z.k > 1) zoomReset();
+  lastBlank = now;
+}
+stage.addEventListener('pointerup', e => pEnd(e, false));
+stage.addEventListener('pointercancel', e => pEnd(e, true));
+stage.addEventListener('wheel', e => { e.preventDefault(); if (!gest) zoomTo(stageXY(e), Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0015)), 0, 0) }, { passive: false });
+function zoomReset() { Z.k = 1; Z.x = Z.y = 0; fit() }
+const zoomKey = s => zoomTo({ x: stage.clientWidth / 2, y: stage.clientHeight / 2 }, s, 0, 0);
+$('#bFit').onclick = zoomReset;
 board.addEventListener('contextmenu', e => e.preventDefault());
 $('#bUndo').onclick = undo;
 $('#bHint').onclick = hint;
@@ -750,6 +810,7 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === 'h') hint(); else if (k === 'u') undo(); else if (k === 's') shuffleTiles(); else if (k === 'n') newDialog(false);
   else if (k === '?' || e.key === 'F1') { e.preventDefault(); help() }
+  else if (k === '+' || k === '=') zoomKey(1.4); else if (k === '-') zoomKey(1 / 1.4); else if (k === '0') zoomReset();
   else if (k === 'm') { set.music = !set.music; applySet(); set.music ? wake() : musicOff() }
 });
 const stageObs = new ResizeObserver(() => fit()); stageObs.observe(stage);
@@ -778,7 +839,7 @@ const HELP = [
   <div class="kinds">${kind('Circles', 'Numbered 1 to 9: count the circles', [0, 4, 8])}${kind('Bamboo', 'Numbered 1 to 9. The 1 is a bird.', [9, 12, 17])}${kind('Characters', 'The top symbol is the number, 1 to 9', [18, 22, 26])}${kind('Winds', 'East, South, West and North', [27, 28, 29, 30])}${kind('Dragons', 'Red, green and white', [31, 32, 33])}${kind('Flowers', 'Any flower matches any other flower', [34, 35, 36, 37])}${kind('Seasons', 'Any season matches any other season', [38, 39, 40, 41])}</div>
   <p class="muted">The small number or letter in each corner tells you what the tile is. For big, easy-to-read numbers, choose <b>Large print</b> under Tile style in Settings. There are Modern and High contrast styles too.</p>`,
   () => `<h2>Handy buttons and tips</h2><div class="btns">${btn('bUndo', 'Undo', 'Takes back your last pair. Undo as many times as you like.')}${btn('bHint', 'Hint', 'Lights up a pair you can take. Press again to see another.')}${btn('bShuffle', 'Shuffle', 'Mixes the tiles that are left into a new arrangement that can still be won.')}${btn('bNew', 'New game', 'Choose a layout, replay the same deal, or play the Daily puzzle.')}${btn('bSet', 'Settings', 'Table colour, sound, music, large print and more.')}</div>
-  <h3>Tips</h3><ul><li>Every game can be won. If you get stuck, use Undo or Shuffle.</li><li>Work on tall stacks and the ends of long rows first. Those tiles hold up many others.</li><li>When three matching tiles are free, take the pair that frees up the most new tiles.</li><li>There is no rush. The clock only counts toward your best times.</li></ul>`
+  <h3>Tips</h3><ul><li>Every game can be won. If you get stuck, use Undo or Shuffle.</li><li>Work on tall stacks and the ends of long rows first. Those tiles hold up many others.</li><li>When three matching tiles are free, take the pair that frees up the most new tiles.</li><li>On a small screen, pinch with two fingers to zoom in and drag to look around. Double-tap an empty spot or press <b>Fit board</b> to see everything again.</li><li>There is no rush. The clock only counts toward your best times.</li></ul>`
 ];
 function help() {
   let pg = 0; store.set('helped', true);

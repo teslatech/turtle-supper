@@ -17,7 +17,7 @@ Layouts: Turtle (classic, 144), Twin Peaks (144), Pyramid (144), Teahouse (quick
 Butterfly (128), Crossroads (144).
 
 - **Daily puzzle**: a fresh deal each day (seeded from the date, layout rotates), with a streak counter.
-- **Tile styles**: Classic, Large print (big numerals and letters), Modern, and High contrast (dark tiles, bright symbols).
+- **Tile styles**: Classic, Large print (big numerals and letters), Modern, and Pictures (fruit, animals, things that go, weather and gems instead of Chinese characters and numbers; easier for newcomers and for colour-blind players).
 - **Background music**: soft, endless pentatonic music generated live in the browser (off by default).
 - **Seasonal tables**: Snow, Blossom, Meadow (fireflies) and Maple, each with gentle falling snow, petals, fireflies or leaves behind the board, or Seasons, which follows the calendar. The motion can be switched off.
 - Tables: Jade, Lacquer, Midnight. Progress, settings, best times and daily results are saved on the device.
@@ -41,8 +41,11 @@ Chrome on Android → menu → **Add to Home screen**, or Chrome/Edge on Windows
 
 ## Credits
 Modern tile style artwork: [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles) by FluffyStuff,
-public domain (CC0). Editor metadata was stripped from the SVGs; the artwork is unchanged. All other art is original to this project.
+public domain (CC0). Editor metadata was stripped from the SVGs; the artwork is unchanged. 
+Pictures tile style artwork: [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) by Microsoft, MIT License
+(see `tiles/pics/LICENSE`). All other art is original to this project.
 
 ## License
 Turtle Supper is released under the [MIT License](LICENSE). Copyright (c) 2026 teslatech.
-The Modern tile artwork in `tiles/modern/` is public domain (CC0) and is not covered by that copyright.
+The Modern tile artwork in `tiles/modern/` is public domain (CC0), and the Pictures artwork in `tiles/pics/` is
+© Microsoft under its own MIT License; neither is covered by the copyright above.

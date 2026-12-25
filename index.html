@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <title>Turtle Supper</title>
-<meta name="claude:search" content="Turtle Supper is a mahjong solitaire game: clear the board by matching pairs of identical free tiles from stacked layouts like the classic turtle. Ivory tiles with green backs sit on a jade felt table, with an illustrated how-to-play guide, sparkle effects, combos, hints, undo, shuffle, a daily puzzle, four tile styles (classic, large print, modern and high contrast), gentle generated background music and fireworks when you win. Also known as Shanghai solitaire or tile matching.">
+<meta name="claude:search" content="Turtle Supper is a mahjong solitaire game: clear the board by matching pairs of identical free tiles from stacked layouts like the classic turtle. Ivory tiles with green backs sit on a jade felt table, with an illustrated how-to-play guide, sparkle effects, combos, hints, undo, shuffle, a daily puzzle, four tile styles (classic, large print, modern and pictures), gentle generated background music and fireworks when you win. Also known as Shanghai solitaire or tile matching.">
 <meta name="theme-color" content="#0b3b33">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,6 +65,8 @@ h1{font:400 clamp(24px,3vw,32px)/1.05 Marcellus,Georgia,serif;margin:0;color:var
  transition:transform .14s ease-out,background .14s}
 .tile svg,.tile img,.mt img{position:absolute;left:5%;top:4%;width:90%;height:92%;pointer-events:none}
 .tile img,.mt img{left:4%;top:3%;width:92%;height:94%}
+.tile img.pic,.mt img.pic{left:12%;top:14%;width:76%;height:72%;object-fit:contain}
+body.ts-pics #board.dim .tile.blocked::before{background:rgba(45,30,5,.2)}
 .tile.gone{display:none}
 .tile.fly{pointer-events:none;will-change:transform,opacity}
 .tile.sel{transform:translate(calc(var(--d)*-.5),calc(var(--d)*-.5));background:linear-gradient(150deg,#fffbe6,#ffeaa6 55%,#f5cd67)}
@@ -125,13 +127,6 @@ h1{font:400 clamp(24px,3vw,32px)/1.05 Marcellus,Georgia,serif;margin:0;color:var
 .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:transparent;font-size:30px;line-height:1;color:#6d5c3f}
 .mt{position:relative;isolation:isolate;flex:none;width:54px;height:71px;border-radius:8px;background:linear-gradient(150deg,#fffef9,#f6efdd 55%,#e9dec4);box-shadow:inset 0 0 0 1px #fff,2px 2px 0 var(--edge,#d9cba6),4px 4px 0 var(--back),6px 7px 0 rgba(0,0,0,.18)}
 .mt svg{position:absolute;left:5%;top:4%;width:90%;height:92%}
-/* high contrast tile style: dark faces, bright symbols */
-body.ts-hc .tile,body.ts-hc .mt,.mt.hc{--edge:#3b4659;background:linear-gradient(150deg,#2a3445,#161c28 60%,#0e121a)}
-body.ts-hc .tile{box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),calc(var(--d)*.45) calc(var(--d)*.45) 0 var(--edge),var(--d) var(--d) 0 var(--back),calc(var(--d)*1.45) calc(var(--d)*1.7) 0 rgba(0,0,0,.3)}
-body.ts-hc .tile.sel{background:linear-gradient(150deg,#5a4613,#2d2309)}
-@media (hover:hover){body.ts-hc .tile:not(.blocked):not(.sel):hover{background:linear-gradient(150deg,#344156,#1c2331)}}
-body.ts-hc #board.dim .tile.blocked::before,body.ts-hc .mt.stuck::before{background:rgba(0,0,0,.3)}
-body.ts-hc .idx,.mt.hc .idx{fill:#ffd866;opacity:1;font-size:11px}
 .tstyles{display:flex;gap:10px;flex-wrap:wrap}
 .tsb{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:96px;padding:10px 12px 8px;border-radius:14px;border:2px solid #e2d4b2;background:#fffaf0;color:#2b2112;font-weight:600;font-size:14px}
 .tsb.on{border-color:#1b7a5a;box-shadow:0 0 0 3px rgba(27,122,90,.18)}
@@ -264,9 +259,7 @@ const SEASONS = [
 const NUM = '一二三四五六七八九';
 const FACES = [];
 const wrap = b => `<svg viewBox="0 0 60 80" aria-hidden="true">${b}</svg>`;
-const HC = [['#c8323a', '#ff6b6b'], ['#8c1c22', '#e05252'], ['#1d8556', '#4ee08f'], ['#0f5534', '#2fb36c'], ['#2456a8', '#6cb4ff'], ['#163a74', '#3f8de0'], ['#1b2440', '#f4f1e8'], ['#7a4a24', '#c8925a'], ['#3a78c9', '#86bcff']];
-const hcOf = b => HC.reduce((t, [a, c]) => t.replaceAll(a, c), b);
-const add = (key, name, body, big) => FACES.push({ key, name, svg: wrap(body), big: wrap(big || body), hc: wrap(hcOf(body)) });
+const add = (key, name, body, big, pic) => FACES.push({ key, name, svg: wrap(body), big: wrap(big || body), pic: wrap(pic || body) });
 const bn = (t, c, y = 45, fs = 46) => `<text class="bn" x="30" y="${y}" font-size="${fs}" fill="${c}">${t}</text>`;
 for (let n = 1; n <= 9; n++) add('d' + n, n + ' of circles', (n === 1 ? bigDot() : DOTS[n].map(d => dot(...d)).join('')) + idx(n), bn(n, C.blu) + dot(30, 63, 10, 'b'));
 for (let n = 1; n <= 9; n++) add('b' + n, n + ' of bamboo', (n === 1 ? bird : BAM[n].map(b => stick(...b)).join('')) + idx(n), bn(n, C.grn) + stick(23, 63, 20, 'g') + stick(37, 63, 20, 'g'));
@@ -275,17 +268,22 @@ for (let n = 1; n <= 9; n++) add('c' + n, n + ' of characters', `<text class="cj
 add('dr', 'Red dragon', `<text class="cjk" x="30" y="57" font-size="46" fill="${C.red}">中</text>`);
 add('dg', 'Green dragon', `<text class="cjk" x="30" y="57" font-size="44" fill="${C.grn}">發</text>`);
 add('dw', 'White dragon', `<rect x="8" y="9" width="44" height="62" rx="6" fill="none" stroke="${C.blu}" stroke-width="4"/><rect x="15" y="16" width="30" height="48" rx="3" fill="none" stroke="${C.blu}" stroke-width="1.6"/><path d="M8 20 h7 M8 60 h7 M45 20 h7 M45 60 h7" stroke="${C.blu}" stroke-width="1.6"/>`);
-FLOWERS.forEach(([c, art], i) => add('F', 'Flower', art + lbl(c) + idx(i + 1)));
-SEASONS.forEach(([c, art], i) => add('S', 'Season', art + lbl(c, C.ink) + idx(i + 1)));
+FLOWERS.forEach(([c, art], i) => add('F', 'Flower', art + lbl(c) + idx(i + 1), null, art));
+SEASONS.forEach(([c, art], i) => add('S', 'Season', art + lbl(c, C.ink) + idx(i + 1), null, art));
 // Modern style: public-domain artwork by FluffyStuff (tiles/modern). Flowers, seasons and the white dragon keep our own art.
 const MOD = [...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'Pin' + n), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'Sou' + n), ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'Man' + n), 'Ton', 'Nan', 'Shaa', 'Pei', 'Chun', 'Hatsu'];
 const IX = f => f < 27 ? (f % 9) + 1 : f < 31 ? 'ESWN'[f - 27] : '';
-const STYLES = [['classic', 'Classic'], ['big', 'Large print'], ['modern', 'Modern'], ['hc', 'High contrast']];
+// Pictures style: Fluent Emoji by Microsoft, MIT License (tiles/pics). Flowers and seasons keep our own art, without the Chinese labels.
+const PICS = ["red_apple", "banana", "grapes", "watermelon", "lemon", "cherries", "strawberry", "pineapple", "carrot", "turtle", "rabbit_face", "frog", "tropical_fish", "butterfly", "elephant", "owl", "pig_face", "octopus", "automobile", "bicycle", "rocket", "sailboat", "airplane", "locomotive", "bus", "helicopter", "kick_scooter", "rainbow", "cloud", "cloud_with_rain", "wind_face", "gem_stone", "crown", "glowing_star"];
+const PICN = ["Apple", "Banana", "Grapes", "Watermelon", "Lemon", "Cherries", "Strawberry", "Pineapple", "Carrot", "Turtle", "Rabbit", "Frog", "Fish", "Butterfly", "Elephant", "Owl", "Pig", "Octopus", "Car", "Bicycle", "Rocket", "Sailboat", "Airplane", "Train", "Bus", "Helicopter", "Scooter", "Rainbow", "Cloud", "Rain cloud", "Wind", "Diamond", "Crown", "Star"];
+const STYLES = [['classic', 'Classic'], ['big', 'Large print'], ['modern', 'Modern'], ['pics', 'Pictures']];
 function faceIn(st, f) {
   if (st === 'modern' && MOD[f]) return `<img src="tiles/modern/${MOD[f]}.svg" alt="" draggable="false">` + (IX(f) ? wrap(idx(IX(f))) : '');
-  return st === 'big' ? FACES[f].big : st === 'hc' ? FACES[f].hc : FACES[f].svg;
+  if (st === 'pics') return PICS[f] ? `<img class="pic" src="tiles/pics/${PICS[f]}.svg" alt="" draggable="false">` : FACES[f].pic;
+  return st === 'big' ? FACES[f].big : FACES[f].svg;
 }
 const faceOf = f => faceIn(set.style, f);
+const nameOf = f => (set.style === 'pics' && PICN[f]) || FACES[f].name;
 const same = (a, b) => FACES[a].key === FACES[b].key;
 
 /* ---------------- layouts (half-tile grid units) ---------------- */
@@ -356,6 +354,7 @@ const board = $('#board'), stage = $('#stage'), Z = { k: 1, x: 0, y: 0 }, ZMAX =
 let set = Object.assign({ table: 'jade', style: 'classic', sound: true, music: false, lite: false, dim: true, nums: true, amb: true }, store.get('settings', {}));
 if (set.big && !store.get('settings', {}).style) set.style = 'big';
 delete set.big;
+if (!STYLES.some(([id]) => id === set.style)) set.style = 'classic'; // High contrast was retired
 let stats = Object.assign({ played: 0, won: 0, best: {}, daily: {} }, store.get('stats', {}));
 let S, L, G, els = [], zOf = [], sel = -1, hintList = [], hintAt = 0, anim = new Set(), combo = 0, lastMatch = 0, runFrom = null, geo = null;
 
@@ -394,7 +393,7 @@ function build(deal) {
     const e = document.createElement('div');
     e.className = 'tile'; e.dataset.i = i;
     e.innerHTML = faceOf(S.faces[i]);
-    e.setAttribute('aria-label', FACES[S.faces[i]].name);
+    e.setAttribute('aria-label', nameOf(S.faces[i]));
     return e;
   });
   L.P.map((p, i) => i).sort((a, b) => drawOrder(L.P[a], L.P[b])).forEach((i, k) => { zOf[i] = els[i].style.zIndex = k + 1; board.appendChild(els[i]) });
@@ -764,7 +763,7 @@ const TABLES = [['jade', 'Jade', '#13664f'], ['lacquer', 'Lacquer', '#962326'], 
 function settingsDialog() {
   const sw = (k, t) => `<div class="opt"><span>${t}</span><button class="sw" role="switch" aria-checked="${!!set[k]}" data-k="${k}" aria-label="${t}"></button></div>`;
   open(`<h2>Settings</h2>
-  <h3>Tile style</h3><div class="tstyles">${STYLES.map(([id, n]) => `<button class="tsb ${set.style === id ? 'on' : ''}" data-s="${id}"><div class="mt sm ${id === 'hc' ? 'hc' : ''}">${faceIn(id, 22)}</div>${n}</button>`).join('')}</div>
+  <h3>Tile style</h3><div class="tstyles">${STYLES.map(([id, n]) => `<button class="tsb ${set.style === id ? 'on' : ''}" data-s="${id}"><div class="mt sm">${faceIn(id, 22)}</div>${n}</button>`).join('')}</div>
   <h3>Table</h3><div class="tables">${TABLES.map(([id, n, c]) => `<button class="tb ${set.table === id ? 'on' : ''}" data-t="${id}"><i style="background:radial-gradient(circle at 40% 35%,${c || TABLES.find(t => t[0] === seasonNow())[2]},#050505 140%)"></i>${n}</button>`).join('')}</div>
   <p class="muted" style="margin:6px 0 0">Seasons changes with the calendar: snow in winter, blossom in spring, fireflies in summer and maple leaves in autumn.</p>
   <div class="opts">${sw('sound', 'Sound effects')}${sw('music', 'Background music')}${sw('amb', 'Falling snow, petals and leaves')}${sw('lite', 'Reduce effects (smoother on slower tablets)')}${sw('dim', 'Shade tiles that can’t be taken yet')}${sw('nums', 'Corner numbers on tiles')}</div>
@@ -772,7 +771,7 @@ function settingsDialog() {
   <div class="bests">${LAYOUTS.map(l => `<div>${l.name}<b>${stats.best[l.id] ? fmt(stats.best[l.id]) : '–'}</b></div>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="pri" id="dDone">Done</button></div>
   <p class="muted" style="margin-top:14px">Keys: H hint · U undo · S shuffle · N new game · M music · + / − zoom · 0 fit · ? help. Your game is saved on this device as you play.</p>
-  <p class="credit">Modern tile artwork: <a href="https://github.com/FluffyStuff/riichi-mahjong-tiles" target="_blank" rel="noopener">riichi-mahjong-tiles by FluffyStuff</a>, public domain.</p>`, () => {
+  <p class="credit">Modern tile artwork: <a href="https://github.com/FluffyStuff/riichi-mahjong-tiles" target="_blank" rel="noopener">riichi-mahjong-tiles by FluffyStuff</a>, public domain. Pictures artwork: <a href="https://github.com/microsoft/fluentui-emoji" target="_blank" rel="noopener">Fluent Emoji by Microsoft</a>, MIT License.</p>`, () => {
     card.querySelectorAll('.sw').forEach(b => b.onclick = () => { set[b.dataset.k] = !set[b.dataset.k]; b.setAttribute('aria-checked', set[b.dataset.k]); applySet(); const k = b.dataset.k; if (k === 'sound' && set.sound) { wake(); sfx('tap') } if (k === 'music') set.music ? wake() : musicOff(); });
     card.querySelectorAll('.tsb').forEach(b => b.onclick = () => { set.style = b.dataset.s; card.querySelectorAll('.tsb').forEach(x => x.classList.toggle('on', x === b)); applySet(); refreshFaces() });
     card.querySelectorAll('.tb').forEach(b => b.onclick = () => { set.table = b.dataset.t; card.querySelectorAll('.tb').forEach(x => x.classList.toggle('on', x === b)); applySet() });
@@ -803,9 +802,9 @@ function stuck() {
     $('#dNew').onclick = () => newDialog(false);
   });
 }
-function refreshFaces() { els.forEach((e, i) => { e.innerHTML = faceOf(S.faces[i]) }) }
+function refreshFaces() { els.forEach((e, i) => { e.innerHTML = faceOf(S.faces[i]); e.setAttribute('aria-label', nameOf(S.faces[i])) }) }
 function applySet() {
-  document.body.classList.toggle('ts-hc', set.style === 'hc');
+  document.body.classList.toggle('ts-pics', set.style === 'pics');
   reduced = motionPref || set.lite; document.body.classList.toggle('lite', !!set.lite);
   document.body.dataset.table = tableId(); ambUpdate();
   board.classList.toggle('dim', set.dim); board.classList.toggle('noidx', !set.nums);
@@ -918,7 +917,7 @@ const HELP = [
   <p class="muted">The middle tile is stuck because tiles touch both its sides. Stuck tiles are shaded darker, so the bright tiles are the ones you can take. If you tap a stuck tile it gives a little wiggle.</p>`,
   () => `<h2>Know your tiles</h2><p>Tiles match when they are exactly the same, with two friendly exceptions at the bottom.</p>
   <div class="kinds">${kind('Circles', 'Numbered 1 to 9: count the circles', [0, 4, 8])}${kind('Bamboo', 'Numbered 1 to 9. The 1 is a bird.', [9, 12, 17])}${kind('Characters', 'The top symbol is the number, 1 to 9', [18, 22, 26])}${kind('Winds', 'East, South, West and North', [27, 28, 29, 30])}${kind('Dragons', 'Red, green and white', [31, 32, 33])}${kind('Flowers', 'Any flower matches any other flower', [34, 35, 36, 37])}${kind('Seasons', 'Any season matches any other season', [38, 39, 40, 41])}</div>
-  <p class="muted">The small number or letter in each corner tells you what the tile is. For big, easy-to-read numbers, choose <b>Large print</b> under Tile style in Settings. There are Modern and High contrast styles too.</p>`,
+  <p class="muted">The small number or letter in each corner tells you what the tile is. For big, easy-to-read numbers, choose <b>Large print</b> under Tile style in Settings. There is a Modern style too, and <b>Pictures</b>, which swaps the symbols for fun pictures like fruit, animals and things that go.</p>`,
   () => `<h2>Handy buttons and tips</h2><div class="btns">${btn('bUndo', 'Undo', 'Takes back your last pair. Undo as many times as you like.')}${btn('bHint', 'Hint', 'Lights up a pair you can take. Press again to see another.')}${btn('bShuffle', 'Shuffle', 'Mixes the tiles that are left into a new arrangement that can still be won.')}${btn('bNew', 'New game', 'Choose a layout, replay the same deal, or play the Daily puzzle.')}${btn('bSet', 'Settings', 'Table colour, sound, music, large print and more.')}</div>
   <h3>Tips</h3><ul><li>Every game can be won. If you get stuck, use Undo or Shuffle.</li><li>Work on tall stacks and the ends of long rows first. Those tiles hold up many others.</li><li>When three matching tiles are free, take the pair that frees up the most new tiles.</li><li>On a small screen, pinch with two fingers to zoom in and drag to look around. Double-tap an empty spot or press <b>Fit board</b> to see everything again.</li><li>There is no rush. The clock only counts toward your best times.</li></ul>`
 ];

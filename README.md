@@ -19,6 +19,7 @@ Butterfly (128), Crossroads (144).
 - **Daily puzzle**: a fresh deal each day (seeded from the date, layout rotates), with a streak counter.
 - **Tile styles**: Classic, Large print (big numerals and letters), Modern, and High contrast (dark tiles, bright symbols).
 - **Background music**: soft, endless pentatonic music generated live in the browser (off by default).
+- **Seasonal tables**: Snow, Blossom, Meadow (fireflies) and Maple, each with gentle falling snow, petals, fireflies or leaves behind the board, or Seasons, which follows the calendar. The motion can be switched off.
 - Tables: Jade, Lacquer, Midnight. Progress, settings, best times and daily results are saved on the device.
 
 ## Files

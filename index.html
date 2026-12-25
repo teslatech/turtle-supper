@@ -19,12 +19,17 @@
 :root{color-scheme:dark;--gold:#f0c76a;--ivory:#fbf4e2;--f1:#13664f;--f2:#04231c;--back:#1c7d5d;--back2:#0f5139;--btn:#0e5a45}
 body[data-table=lacquer]{--f1:#962326;--f2:#2a0607;--back:#b98a2e;--back2:#7c5a17;--btn:#7d1b1e}
 body[data-table=ink]{--f1:#24356b;--f2:#060a1b;--back:#2f63ad;--back2:#1b3f78;--btn:#1f3a78}
+body[data-table=snow]{--f1:#3f6f93;--f2:#0b1b2c;--back:#6a95b8;--back2:#3f668a;--btn:#2f5a7e}
+body[data-table=blossom]{--f1:#8f4a6e;--f2:#2a0d1d;--back:#c27795;--back2:#8b4a68;--btn:#7d3c5f}
+body[data-table=meadow]{--f1:#4d6b2b;--f2:#0f1805;--back:#7c9c40;--back2:#506d25;--btn:#4b6626}
+body[data-table=maple]{--f1:#a4531e;--f2:#2c1104;--back:#cc8a3c;--back2:#8d5a1e;--btn:#8c4516}
+#amb{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56'%3E%3Cpath d='M28 0L56 28L28 56L0 28Z' fill='none' stroke='%23ffffff' stroke-opacity='.04'/%3E%3Ccircle cx='28' cy='28' r='2' fill='%23ffffff' fill-opacity='.035'/%3E%3C/svg%3E"),radial-gradient(ellipse 85% 75% at 50% 45%,var(--f1),var(--f2));background-color:var(--f2);color:var(--ivory);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:background-color .4s}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,.lay:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-#app{height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
 header{display:flex;align-items:center;gap:16px;padding:10px max(16px,2vw) 6px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand svg{width:34px;height:42px;flex:none}
@@ -163,6 +168,7 @@ body.lite .tile,body.lite .bar i{transition:none}
 </style>
 </head>
 <body data-table="jade">
+<canvas id="amb" aria-hidden="true"></canvas>
 <div id="app">
  <header>
   <div class="brand">
@@ -347,7 +353,7 @@ function fullPairs() {
 
 /* ---------------- state ---------------- */
 const board = $('#board'), stage = $('#stage'), Z = { k: 1, x: 0, y: 0 }, ZMAX = 4;
-let set = Object.assign({ table: 'jade', style: 'classic', sound: true, music: false, lite: false, dim: true, nums: true }, store.get('settings', {}));
+let set = Object.assign({ table: 'jade', style: 'classic', sound: true, music: false, lite: false, dim: true, nums: true, amb: true }, store.get('settings', {}));
 if (set.big && !store.get('settings', {}).style) set.style = 'big';
 delete set.big;
 let stats = Object.assign({ played: 0, won: 0, best: {}, daily: {} }, store.get('stats', {}));
@@ -537,6 +543,80 @@ function tick() {
   g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   if (parts.length) requestAnimationFrame(tick); else { fxRun = false; g.clearRect(0, 0, innerWidth, innerHeight) }
 }
+/* ---------------- seasonal tables: gentle snow, petals, fireflies or leaves behind the board ---------------- */
+const SEASON_TABLES = ['snow', 'blossom', 'meadow', 'maple'];
+const seasonNow = (d = new Date()) => SEASON_TABLES[Math.floor(((d.getMonth() + 1) % 12) / 3)];
+const tableId = () => set.table === 'seasons' ? seasonNow() : set.table;
+const amb = $('#amb'), ag = amb.getContext('2d');
+let ambKind = null, ambP = [], ambRaf = 0, ambLast = 0, ambFrames = 0, ambMs = 0;
+function ambSize() { amb.width = innerWidth; amb.height = innerHeight }
+function ambSpawn(kind, top) {
+  const R = Math.random, p = { x: R() * innerWidth, y: top ? -12 - R() * 30 : R() * innerHeight, ph: R() * 6.28, r: R() * 6.28 };
+  if (kind === 'snow') return Object.assign(p, { s: 1.2 + R() * 2.4, vy: .35 + R() * .45, sw: .25 + R() * .4 });
+  if (kind === 'blossom') return Object.assign(p, { s: 3.5 + R() * 2.5, vy: .45 + R() * .45, sw: .5 + R() * .6, vr: (R() - .5) * .06, c: ['#ffd1e0', '#ffb3cc', '#fbe6ee'][rand(3)] });
+  if (kind === 'maple') return Object.assign(p, { s: 5 + R() * 3.5, vy: .55 + R() * .55, sw: .7 + R() * .8, vr: (R() - .5) * .07, c: ['#e2572b', '#f08a24', '#f2c14e', '#c8352a'][rand(4)] });
+  return Object.assign(p, { s: 1.5 + R() * 1.3, a: R() * 6.28 }); // firefly
+}
+function ambStep(k) {
+  const W = innerWidth, H = innerHeight;
+  ambP.forEach((p, i) => {
+    if (ambKind === 'meadow') {
+      p.a += (Math.random() - .5) * .35 * k; p.x += Math.cos(p.a) * .35 * k; p.y += Math.sin(p.a) * .25 * k; p.ph += .035 * k;
+      if (p.x < -10) p.x = W + 10; else if (p.x > W + 10) p.x = -10;
+      if (p.y < -10) p.y = H + 10; else if (p.y > H + 10) p.y = -10;
+      return;
+    }
+    p.ph += .02 * k; p.y += p.vy * k; p.x += Math.sin(p.ph) * p.sw * k; p.r += (p.vr || 0) * k;
+    if (p.x < -20) p.x = W + 20; else if (p.x > W + 20) p.x = -20;
+    if (p.y > H + 20) ambP[i] = ambSpawn(ambKind, true);
+  });
+}
+function ambDraw() {
+  ag.clearRect(0, 0, amb.width, amb.height);
+  if (ambKind === 'snow') {
+    ag.fillStyle = 'rgba(255,255,255,.72)'; ag.beginPath();
+    for (const p of ambP) { ag.moveTo(p.x + p.s, p.y); ag.arc(p.x, p.y, p.s, 0, 6.29) }
+    ag.fill(); return;
+  }
+  if (ambKind === 'meadow') {
+    ag.globalCompositeOperation = 'lighter';
+    for (const p of ambP) {
+      const a = Math.max(0, Math.sin(p.ph)); if (a < .03) continue;
+      ag.globalAlpha = a * .16; ag.fillStyle = '#d9ff7a'; ag.beginPath(); ag.arc(p.x, p.y, p.s * 4.5, 0, 6.29); ag.fill();
+      ag.globalAlpha = a * .9; ag.fillStyle = '#f6ffc4'; ag.beginPath(); ag.arc(p.x, p.y, p.s, 0, 6.29); ag.fill();
+    }
+    ag.globalAlpha = 1; ag.globalCompositeOperation = 'source-over'; return;
+  }
+  ag.globalAlpha = .85;
+  for (const p of ambP) {
+    const s = p.s; ag.setTransform(Math.cos(p.r), Math.sin(p.r), -Math.sin(p.r) * Math.cos(p.ph * 1.7), Math.cos(p.r) * Math.cos(p.ph * 1.7), p.x, p.y);
+    ag.fillStyle = p.c; ag.beginPath();
+    if (ambKind === 'blossom') ag.ellipse(0, 0, s, s * .62, 0, 0, 6.29);
+    else { ag.moveTo(0, -s); ag.quadraticCurveTo(s * .95, -s * .15, 0, s); ag.quadraticCurveTo(-s * .95, -s * .15, 0, -s) }
+    ag.fill();
+  }
+  ag.setTransform(1, 0, 0, 1, 0, 0); ag.globalAlpha = 1;
+}
+function ambFrame(t) {
+  ambRaf = 0; if (!ambKind) return;
+  if (ambLast && t - ambLast < 28) { ambRaf = requestAnimationFrame(ambFrame); return } // about 30fps is plenty
+  const dt = ambLast ? Math.min(100, t - ambLast) : 33; ambLast = t;
+  const t0 = performance.now(); ambStep(dt / 16.7); ambDraw(); ambMs += performance.now() - t0; ambFrames++;
+  ambRaf = requestAnimationFrame(ambFrame);
+}
+function ambUpdate() {
+  const k = tableId(), want = SEASON_TABLES.includes(k) && set.amb !== false ? k : null;
+  if (want !== ambKind) {
+    ambKind = want; ambP = [];
+    if (want) { let n = Math.round(Math.min(34, Math.max(14, innerWidth * innerHeight / 30000))); if (want === 'meadow') n = Math.round(n * .6); for (let i = 0; i < n; i++) ambP.push(ambSpawn(want, false)) }
+  }
+  if (ambRaf) { cancelAnimationFrame(ambRaf); ambRaf = 0 }
+  if (!ambKind) { ag.clearRect(0, 0, amb.width, amb.height); return }
+  ambDraw(); // reduced motion: this one still frame is all we draw
+  if (!reduced && !document.hidden) { ambLast = 0; ambRaf = requestAnimationFrame(ambFrame) }
+}
+addEventListener('resize', () => { ambSize(); ambKind = null; ambUpdate() }); ambSize();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && set.table === 'seasons') applySet(); else ambUpdate() });
 function floatText(x, y, t) {
   if (reduced) return;
   const d = document.createElement('div'); d.className = 'float'; d.textContent = t; d.style.left = x + 'px'; d.style.top = y + 'px';
@@ -680,13 +760,14 @@ function newDialog(fromWin) {
     $('#dHelp').onclick = () => help();
   });
 }
-const TABLES = [['jade', 'Jade', '#13664f'], ['lacquer', 'Lacquer', '#962326'], ['ink', 'Midnight', '#24356b']];
+const TABLES = [['jade', 'Jade', '#13664f'], ['lacquer', 'Lacquer', '#962326'], ['ink', 'Midnight', '#24356b'], ['snow', 'Snow', '#3f6f93'], ['blossom', 'Blossom', '#8f4a6e'], ['meadow', 'Meadow', '#4d6b2b'], ['maple', 'Maple', '#a4531e'], ['seasons', 'Seasons', null]];
 function settingsDialog() {
   const sw = (k, t) => `<div class="opt"><span>${t}</span><button class="sw" role="switch" aria-checked="${!!set[k]}" data-k="${k}" aria-label="${t}"></button></div>`;
   open(`<h2>Settings</h2>
   <h3>Tile style</h3><div class="tstyles">${STYLES.map(([id, n]) => `<button class="tsb ${set.style === id ? 'on' : ''}" data-s="${id}"><div class="mt sm ${id === 'hc' ? 'hc' : ''}">${faceIn(id, 22)}</div>${n}</button>`).join('')}</div>
-  <h3>Table</h3><div class="tables">${TABLES.map(([id, n, c]) => `<button class="tb ${set.table === id ? 'on' : ''}" data-t="${id}"><i style="background:radial-gradient(circle at 40% 35%,${c},#050505 140%)"></i>${n}</button>`).join('')}</div>
-  <div class="opts">${sw('sound', 'Sound effects')}${sw('music', 'Background music')}${sw('lite', 'Reduce effects (smoother on slower tablets)')}${sw('dim', 'Shade tiles that can’t be taken yet')}${sw('nums', 'Corner numbers on tiles')}</div>
+  <h3>Table</h3><div class="tables">${TABLES.map(([id, n, c]) => `<button class="tb ${set.table === id ? 'on' : ''}" data-t="${id}"><i style="background:radial-gradient(circle at 40% 35%,${c || TABLES.find(t => t[0] === seasonNow())[2]},#050505 140%)"></i>${n}</button>`).join('')}</div>
+  <p class="muted" style="margin:6px 0 0">Seasons changes with the calendar: snow in winter, blossom in spring, fireflies in summer and maple leaves in autumn.</p>
+  <div class="opts">${sw('sound', 'Sound effects')}${sw('music', 'Background music')}${sw('amb', 'Falling snow, petals and leaves')}${sw('lite', 'Reduce effects (smoother on slower tablets)')}${sw('dim', 'Shade tiles that can’t be taken yet')}${sw('nums', 'Corner numbers on tiles')}</div>
   <h3>Your records</h3><p class="muted">${stats.won} won of ${stats.played} played</p>
   <div class="bests">${LAYOUTS.map(l => `<div>${l.name}<b>${stats.best[l.id] ? fmt(stats.best[l.id]) : '–'}</b></div>`).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="pri" id="dDone">Done</button></div>
@@ -726,7 +807,7 @@ function refreshFaces() { els.forEach((e, i) => { e.innerHTML = faceOf(S.faces[i
 function applySet() {
   document.body.classList.toggle('ts-hc', set.style === 'hc');
   reduced = motionPref || set.lite; document.body.classList.toggle('lite', !!set.lite);
-  document.body.dataset.table = set.table;
+  document.body.dataset.table = tableId(); ambUpdate();
   board.classList.toggle('dim', set.dim); board.classList.toggle('noidx', !set.nums);
   $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--f2').trim() || '#0b3b33';
   store.set('settings', set);
@@ -819,7 +900,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) { pau
 addEventListener('pagehide', save);
 let shown = ''; setInterval(() => { if (!S) return; const t = fmt(elapsed()); if (t !== shown) $('#time').textContent = shown = t }, 500);
 setInterval(save, 10000);
-window.__mj = { pairs: () => pairs(), state: () => S, newGame };
+window.__mj = { pairs: () => pairs(), state: () => S, newGame, amb: () => ({ kind: ambKind, n: ambP.length, frames: ambFrames, ms: ambMs, table: document.body.dataset.table }) };
 
 /* ---------------- how to play ---------------- */
 const mt = (f, c = '') => `<div class="mt ${c}">${faceOf(f)}</div>`;
